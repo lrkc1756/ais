@@ -1,24 +1,9 @@
 #activate venv: .\.venv\Scripts\Activate.ps1
 
-"""
-1. data preprocessing
-from src.preprocess import preprocess_all
-
-def main():
-
-    print("=" * 50)
-    print("KEELUNG AIS RECEPTION ANALYSIS")
-    print("=" * 50)
-
-    preprocess_all(test_only=False)
-
-
-if __name__ == "__main__":
-    main()
-"""
-
 from src.preprocess import preprocess_all
 from src.features import extract_features
+from src.reception_ratio import calculate_reception_ratio
+from src.statistics import generate_statistics
 
 
 def main():
@@ -28,10 +13,16 @@ def main():
     print("=" * 50)
 
     # Stage 1: Preprocessing
-    preprocess_all(test_only=False)
+    # preprocess_all(test_only=False)
 
     # Stage 2: Feature extraction
-    extract_features()
+    # extract_features()
+
+    # Stage 3: Reception analysis
+    # calculate_reception_ratio()
+
+    # Stage 4: Statistical analysis
+    generate_statistics()
 
 
 if __name__ == "__main__":
