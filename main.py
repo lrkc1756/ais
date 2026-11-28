@@ -1,7 +1,6 @@
 #activate venv: .\.venv\Scripts\Activate.ps1
 
 
-
 from src.preprocess import preprocess_all
 from src.features import extract_features
 from src.reception_ratio import calculate_reception_ratio
@@ -9,6 +8,7 @@ from src.statistics import generate_statistics
 from src.combined_plots import generate_combined_plots
 from src.directional import generate_directional_analysis
 from src.geospatial import generate_geospatial_analysis
+from src.interpolation import interpolate_missing_messages
 
 
 def main():
@@ -36,7 +36,10 @@ def main():
     # generate_directional_analysis()
 
     # Stage 7: Geospatial analysis
-    generate_geospatial_analysis()
+    # generate_geospatial_analysis()
+
+    # Stage 8: Trajectory interpolation
+    interpolate_missing_messages()
 
 
 if __name__ == "__main__":
