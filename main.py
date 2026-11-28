@@ -9,6 +9,7 @@ from src.combined_plots import generate_combined_plots
 from src.directional import generate_directional_analysis
 from src.geospatial import generate_geospatial_analysis
 from src.interpolation import interpolate_missing_messages
+from src.spatial_refinement import generate_spatial_refinement
 
 
 def main():
@@ -39,8 +40,12 @@ def main():
     # generate_geospatial_analysis()
 
     # Stage 8: Trajectory interpolation
-    interpolate_missing_messages()
+    # interpolate_missing_messages()
+
+    # Stage 9: Spatial refinement
+    generate_spatial_refinement()
 
 
 if __name__ == "__main__":
     main()
+
