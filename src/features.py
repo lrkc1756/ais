@@ -1,3 +1,4 @@
+
 import duckdb
 
 from config import (
@@ -31,14 +32,19 @@ def extract_features():
 
     query = f"""
         COPY (
+
             WITH clean AS (
+
                 SELECT DISTINCT *
                 FROM read_parquet('{input_pattern}')
+
             ),
 
             intervals AS (
+
                 SELECT
                     *,
+
                     LAG(timestamp) OVER w
                         AS previous_timestamp,
 
@@ -49,7 +55,13 @@ def extract_features():
                         AS previous_lon,
 
                     LAG(speed) OVER w
-                        AS previous_speed
+                        AS previous_speed,
+
+                    LAG(rot) OVER w
+                        AS previous_rot,
+
+                    LAG(status) OVER w
+                        AS previous_status
 
                 FROM clean
 
@@ -57,6 +69,7 @@ def extract_features():
                     PARTITION BY mmsi
                     ORDER BY timestamp
                 )
+
             )
 
             SELECT
@@ -83,6 +96,7 @@ def extract_features():
             FROM intervals
 
         ) TO '{output_path}'
+
         (FORMAT PARQUET, COMPRESSION ZSTD)
     """
 
@@ -105,3 +119,5 @@ def extract_features():
     print(f"\nSaved to: {output_path}")
 
     con.close()
+
+    print("\nFeature extraction complete!")

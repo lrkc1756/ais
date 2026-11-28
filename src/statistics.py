@@ -1,12 +1,16 @@
 
 import duckdb
-import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.ticker import StrMethodFormatter
 
 from config import (
     PROCESSED_DIR,
     FIGURES_DIR,
-    TABLES_DIR
+    TABLES_DIR,
+    MAX_SPEED_KNOTS,
+    MAX_DISTANCE_NM,
+    MAX_INTERVAL_SEC,
+    MIN_BIN_OBSERVATIONS
 )
 
 
@@ -23,7 +27,6 @@ def generate_statistics():
     con = duckdb.connect()
     con.execute("SET memory_limit = '4GB'")
 
-    # Visualization settings
     plt.style.use("seaborn-v0_8-whitegrid")
     plt.rcParams["figure.figsize"] = (11, 6)
     plt.rcParams["font.size"] = 11
@@ -43,7 +46,7 @@ def generate_statistics():
         print(f"Saved: {filename}")
 
     # ==========================================
-    # 1. Observed message interval distribution
+    # 1. Message interval distribution
     # ==========================================
 
     intervals = con.execute(f"""
@@ -72,9 +75,22 @@ def generate_statistics():
     )
 
     plt.xlabel("Observed message interval (seconds)")
-    plt.ylabel("Frequency (log scale)")
+    plt.ylabel("Number of intervals (log scale)")
     plt.title("Distribution of AIS Message Intervals")
     plt.yscale("log")
+    plt.xlim(0, MAX_INTERVAL_SEC)
+
+    for seconds in [180, 360, 540]:
+
+        plt.axvline(
+            seconds,
+            color="darkred",
+            linestyle="--",
+            alpha=0.6,
+            label=f"{seconds} seconds"
+        )
+
+    plt.legend()
 
     save_figure("01_message_interval_distribution.png")
 
@@ -108,14 +124,14 @@ def generate_statistics():
     )
 
     plt.xlabel("Excess reporting interval (seconds)")
-    plt.ylabel("Frequency (log scale)")
+    plt.ylabel("Number of intervals (log scale)")
     plt.title("Distribution of Excess AIS Reporting Intervals")
     plt.yscale("log")
 
     save_figure("02_excess_interval_distribution.png")
 
     # ==========================================
-    # 3. Received vs. estimated missing messages
+    # 3. Overall reception
     # ==========================================
 
     overall = con.execute(f"""
@@ -144,7 +160,7 @@ def generate_statistics():
     save_figure("03_overall_reception.png")
 
     # ==========================================
-    # 4. Statistics by nautical mile
+    # 4. Statistics by distance
     # ==========================================
 
     distance = con.execute(f"""
@@ -176,10 +192,11 @@ def generate_statistics():
         FROM read_parquet('{input_path}')
 
         WHERE distance_bin_nm >= 0
+            AND distance_bin_nm <= {MAX_DISTANCE_NM}
 
         GROUP BY distance_bin_nm
 
-        HAVING COUNT(*) >= 100
+        HAVING COUNT(*) >= {MIN_BIN_OBSERVATIONS}
 
         ORDER BY distance_bin_nm
     """).df()
@@ -189,14 +206,14 @@ def generate_statistics():
         index=False
     )
 
-    # Reception ratio by distance
+    # Full-range reception by distance
 
     plt.figure()
 
-    plt.plot(
+    plt.scatter(
         distance["distance_bin_nm"],
         distance["reception_percent"],
-        marker=".",
+        s=20,
         color="steelblue"
     )
 
@@ -204,6 +221,7 @@ def generate_statistics():
     plt.ylabel("Estimated reception (%)")
     plt.title("AIS Reception Ratio by Distance")
     plt.ylim(0, 105)
+    plt.xlim(0, MAX_DISTANCE_NM)
 
     save_figure("04_reception_by_distance.png")
 
@@ -211,24 +229,27 @@ def generate_statistics():
 
     plt.figure()
 
-    plt.plot(
+    plt.scatter(
         distance["distance_bin_nm"],
         distance["expected"],
         label="Expected messages",
-        color="darkorange"
+        color="darkorange",
+        s=15
     )
 
-    plt.plot(
+    plt.scatter(
         distance["distance_bin_nm"],
         distance["received"],
         label="Received messages",
-        color="steelblue"
+        color="steelblue",
+        s=15
     )
 
     plt.xlabel("Distance from receiver (nautical miles)")
     plt.ylabel("Message count (log scale)")
     plt.title("Expected and Received Messages by Distance")
     plt.yscale("log")
+    plt.xlim(0, MAX_DISTANCE_NM)
     plt.legend()
 
     save_figure("05_expected_received_by_distance.png")
@@ -237,29 +258,32 @@ def generate_statistics():
 
     plt.figure()
 
-    plt.plot(
+    plt.scatter(
         distance["distance_bin_nm"],
         distance["mean_excess"],
         label="Mean",
-        color="indianred"
+        color="indianred",
+        s=20
     )
 
-    plt.plot(
+    plt.scatter(
         distance["distance_bin_nm"],
         distance["median_excess"],
         label="Median",
-        color="steelblue"
+        color="steelblue",
+        s=20
     )
 
     plt.xlabel("Distance from receiver (nautical miles)")
     plt.ylabel("Excess reporting interval (seconds)")
     plt.title("Excess AIS Reporting Interval by Distance")
+    plt.xlim(0, MAX_DISTANCE_NM)
     plt.legend()
 
     save_figure("06_excess_interval_by_distance.png")
 
     # ==========================================
-    # 5. Reception ratio by vessel speed
+    # 5. Reception by vessel speed
     # ==========================================
 
     speed = con.execute(f"""
@@ -267,6 +291,8 @@ def generate_statistics():
             FLOOR(previous_speed) AS speed_bin,
 
             COUNT(*) AS observations,
+
+            COUNT(DISTINCT mmsi) AS unique_vessels,
 
             SUM(received_messages) AS received,
 
@@ -279,11 +305,11 @@ def generate_statistics():
         FROM read_parquet('{input_path}')
 
         WHERE previous_speed >= 0
-            AND previous_speed < 102.3
+            AND previous_speed <= {MAX_SPEED_KNOTS}
 
         GROUP BY 1
 
-        HAVING COUNT(*) >= 100
+        HAVING COUNT(*) >= {MIN_BIN_OBSERVATIONS}
 
         ORDER BY 1
     """).df()
@@ -295,11 +321,10 @@ def generate_statistics():
 
     plt.figure()
 
-    plt.plot(
+    plt.scatter(
         speed["speed_bin"],
         speed["reception_percent"],
-        marker="o",
-        markersize=3,
+        s=30,
         color="seagreen"
     )
 
@@ -307,6 +332,7 @@ def generate_statistics():
     plt.ylabel("Estimated reception (%)")
     plt.title("AIS Reception Ratio by Vessel Speed")
     plt.ylim(0, 105)
+    plt.xlim(0, MAX_SPEED_KNOTS + 0.5)
 
     save_figure("07_reception_by_speed.png")
 
@@ -368,6 +394,157 @@ def generate_statistics():
     save_figure("08_reception_by_class.png")
 
     # ==========================================
+    # 7. Short message intervals (0-60 seconds)
+    # ==========================================
+
+    short_intervals = intervals[
+        intervals["interval_seconds"] <= 60
+    ]
+
+    plt.figure()
+
+    plt.bar(
+        short_intervals["interval_seconds"],
+        short_intervals["frequency"],
+        width=0.8,
+        color="steelblue"
+    )
+
+    plt.xlabel("Observed message interval (seconds)")
+    plt.ylabel("Number of intervals")
+    plt.title("AIS Message Intervals: First 60 Seconds")
+    plt.xlim(0, 61)
+
+    plt.gca().yaxis.set_major_formatter(
+        StrMethodFormatter("{x:,.0f}")
+    )
+
+    save_figure("09_short_interval_distribution.png")
+
+    # ==========================================
+    # 8. Message intervals by AIS class
+    # ==========================================
+
+    class_intervals = con.execute(f"""
+        SELECT
+            ais_class,
+            FLOOR(interval_sec) AS interval_seconds,
+            COUNT(*) AS frequency
+
+        FROM read_parquet('{input_path}')
+
+        GROUP BY 1, 2
+        ORDER BY 1, 2
+    """).df()
+
+    class_intervals.to_csv(
+        TABLES_DIR / "interval_distribution_by_class.csv",
+        index=False
+    )
+
+    for ais_class, color in [
+        ("A", "steelblue"),
+        ("B", "darkorange")
+    ]:
+
+        subset = class_intervals[
+            class_intervals["ais_class"] == ais_class
+        ]
+
+        if subset.empty:
+            continue
+
+        plt.figure()
+
+        plt.bar(
+            subset["interval_seconds"],
+            subset["frequency"],
+            width=1,
+            color=color
+        )
+
+        plt.xlabel("Observed message interval (seconds)")
+        plt.ylabel("Number of intervals (log scale)")
+        plt.title(
+            f"Class {ais_class} AIS Message Intervals"
+        )
+
+        plt.yscale("log")
+        plt.xlim(0, MAX_INTERVAL_SEC)
+
+        save_figure(
+            f"10_class_{ais_class}_interval_distribution.png"
+        )
+
+    # ==========================================
+    # 9. Close-up distance analysis (0-30 NM)
+    # ==========================================
+
+    near_distance = distance[
+        distance["distance_bin_nm"] < 30
+    ]
+
+    plt.figure()
+
+    plt.scatter(
+        near_distance["distance_bin_nm"],
+        near_distance["reception_percent"],
+        s=35,
+        color="steelblue"
+    )
+
+    plt.xlabel("Distance from receiver (nautical miles)")
+    plt.ylabel("Estimated reception (%)")
+    plt.title("AIS Reception within 30 Nautical Miles")
+    plt.ylim(0, 105)
+    plt.xlim(-0.5, 30)
+    plt.xticks(range(0, 31, 2))
+
+    save_figure("11_reception_by_distance_closeup.png")
+
+    # ==========================================
+    # 10. Observation count by vessel speed
+    # ==========================================
+
+    plt.figure()
+
+    plt.bar(
+        speed["speed_bin"],
+        speed["observations"],
+        width=0.8,
+        color="seagreen"
+    )
+
+    plt.xlabel("Vessel speed (knots)")
+    plt.ylabel("Number of intervals (log scale)")
+    plt.title("AIS Observations by Vessel Speed")
+    plt.yscale("log")
+    plt.xlim(-0.5, MAX_SPEED_KNOTS + 0.5)
+
+    save_figure("12_observations_by_speed.png")
+
+    # ==========================================
+    # 11. Observation count by distance
+    # ==========================================
+
+    plt.figure()
+
+    plt.bar(
+        distance["distance_bin_nm"],
+        distance["observations"],
+        width=0.8,
+        color="steelblue"
+    )
+
+    plt.xlabel("Distance from receiver (nautical miles)")
+    plt.ylabel("Number of intervals (log scale)")
+    plt.title("AIS Observations by Distance")
+    plt.yscale("log")
+    plt.xlim(0, MAX_DISTANCE_NM)
+
+    save_figure("13_observations_by_distance.png")
+
+    # ==========================================
     # Print summaries
     # ==========================================
 
@@ -376,6 +553,9 @@ def generate_statistics():
 
     print("\nStatistics by distance:")
     print(distance.head(10).to_string(index=False))
+
+    print("\nStatistics by speed:")
+    print(speed.to_string(index=False))
 
     con.close()
 

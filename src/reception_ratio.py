@@ -5,6 +5,8 @@ from config import (
     PROCESSED_DIR,
     TABLES_DIR,
     MAX_INTERVAL_SEC,
+    MAX_SPEED_KNOTS,
+    MAX_DISTANCE_NM,
     CLASS_A_LOW_SPEED,
     CLASS_A_LOW_SPEED_TURNING,
     CLASS_A_MEDIUM_SPEED,
@@ -34,6 +36,77 @@ def calculate_reception_ratio():
     con = duckdb.connect()
     con.execute("SET memory_limit = '4GB'")
 
+    # ==========================================
+    # Data quality filters
+    # ==========================================
+
+    filter_condition = f"""
+        interval_sec > 0
+        AND interval_sec <= {MAX_INTERVAL_SEC}
+
+        AND previous_speed >= 0
+        AND previous_speed <= {MAX_SPEED_KNOTS}
+
+        AND speed >= 0
+        AND speed <= {MAX_SPEED_KNOTS}
+
+        AND distance_nm >= 0
+        AND distance_nm <= {MAX_DISTANCE_NM}
+    """
+
+    # ==========================================
+    # Data quality summary
+    # ==========================================
+
+    quality = con.execute(f"""
+        SELECT
+            COUNT(*) AS total_feature_records,
+
+            COUNT(*) FILTER (
+                WHERE interval_sec IS NULL
+                    OR interval_sec <= 0
+                    OR interval_sec > {MAX_INTERVAL_SEC}
+            ) AS invalid_intervals,
+
+            COUNT(*) FILTER (
+                WHERE previous_speed > {MAX_SPEED_KNOTS}
+                    OR speed > {MAX_SPEED_KNOTS}
+            ) AS excessive_speed,
+
+            COUNT(*) FILTER (
+                WHERE distance_nm > {MAX_DISTANCE_NM}
+            ) AS excessive_distance,
+
+            COUNT(*) FILTER (
+                WHERE {filter_condition}
+            ) AS retained_records,
+
+            COUNT(*) - COUNT(*) FILTER (
+                WHERE {filter_condition}
+            ) AS excluded_records,
+
+            ROUND(
+                100.0 * COUNT(*) FILTER (
+                    WHERE {filter_condition}
+                ) / NULLIF(COUNT(*), 0),
+                2
+            ) AS retained_percent
+
+        FROM read_parquet('{input_path}')
+    """).df()
+
+    print("\nData quality summary:")
+    print(quality.to_string(index=False))
+
+    quality.to_csv(
+        TABLES_DIR / "data_quality_summary.csv",
+        index=False
+    )
+
+    # ==========================================
+    # Reception ratio calculation
+    # ==========================================
+
     query = f"""
         COPY (
 
@@ -42,7 +115,6 @@ def calculate_reception_ratio():
                 SELECT
                     *,
 
-                    -- Identify AIS class
                     CASE
                         WHEN msg_type IN (1, 2, 3)
                         THEN 'A'
@@ -52,7 +124,6 @@ def calculate_reception_ratio():
 
                     END AS ais_class,
 
-                    -- Expected reporting interval
                     CASE
 
                         -- Class A: anchored or moored
@@ -68,7 +139,7 @@ def calculate_reception_ratio():
                             AND ABS(previous_rot) < 127
                         THEN {CLASS_A_LOW_SPEED_TURNING}
 
-                        -- Class A: low speed, not turning
+                        -- Class A: low speed
                         WHEN msg_type IN (1, 2, 3)
                             AND previous_speed <= 14
                         THEN {CLASS_A_LOW_SPEED}
@@ -109,10 +180,7 @@ def calculate_reception_ratio():
 
                 FROM read_parquet('{input_path}')
 
-                WHERE interval_sec > 0
-                    AND interval_sec <= {MAX_INTERVAL_SEC}
-                    AND previous_speed >= 0
-                    AND previous_speed < 102.3
+                WHERE {filter_condition}
 
             ),
 
@@ -121,7 +189,6 @@ def calculate_reception_ratio():
                 SELECT
                     *,
 
-                    -- Estimated number of transmissions
                     GREATEST(
                         1,
                         ROUND(
@@ -130,7 +197,6 @@ def calculate_reception_ratio():
                         )
                     ) AS expected_messages,
 
-                    -- Excess reporting interval
                     GREATEST(
                         0,
                         interval_sec
@@ -172,7 +238,10 @@ def calculate_reception_ratio():
 
     con.execute(query)
 
-    # Overall reception statistics
+    # ==========================================
+    # Overall reception summary
+    # ==========================================
+
     summary = con.execute(f"""
         SELECT
 

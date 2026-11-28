@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 # ==========================================
@@ -13,14 +14,13 @@ AIS_DIR = RAW_DIR / "ais_data"
 WEATHER_DIR = RAW_DIR / "weather_data"
 PROCESSED_DIR = DATA_DIR / "processed"
 
-# Output directories
 OUTPUT_DIR = BASE_DIR / "outputs"
 FIGURES_DIR = OUTPUT_DIR / "figures"
 MAPS_DIR = OUTPUT_DIR / "maps"
 TABLES_DIR = OUTPUT_DIR / "tables"
 
 # ==========================================
-# AIS receiver coordinates (provisional)
+# AIS receiver coordinates
 # ==========================================
 
 RECEIVER_LAT = 25.1499266666667
@@ -36,6 +36,14 @@ ANOMALY_PERCENTILE = 0.10
 
 MAX_INTERVAL_SEC = 600
 MIN_GRID_OBSERVATIONS = 30
+MIN_BIN_OBSERVATIONS = 100
+
+# ==========================================
+# Data quality filters
+# ==========================================
+
+MAX_SPEED_KNOTS = 40.0
+MAX_DISTANCE_NM = 200.0
 
 # ==========================================
 # AIS message types
@@ -54,7 +62,6 @@ CLASS_A_MEDIUM_SPEED = 6.0
 CLASS_A_HIGH_SPEED = 3.0
 CLASS_A_ANCHORED = 180.0
 
-# Provisional turning threshold
 TURNING_THRESHOLD = 5.0
 
 # ==========================================

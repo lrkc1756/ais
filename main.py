@@ -1,5 +1,7 @@
 #activate venv: .\.venv\Scripts\Activate.ps1
 
+
+
 from src.preprocess import preprocess_all
 from src.features import extract_features
 from src.reception_ratio import calculate_reception_ratio
@@ -19,7 +21,7 @@ def main():
     # extract_features()
 
     # Stage 3: Reception analysis
-    # calculate_reception_ratio()
+    calculate_reception_ratio()
 
     # Stage 4: Statistical analysis
     generate_statistics()
