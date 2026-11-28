@@ -7,6 +7,8 @@ from src.features import extract_features
 from src.reception_ratio import calculate_reception_ratio
 from src.statistics import generate_statistics
 from src.combined_plots import generate_combined_plots
+from src.directional import generate_directional_analysis
+from src.geospatial import generate_geospatial_analysis
 
 
 def main():
@@ -28,7 +30,13 @@ def main():
     # generate_statistics()
 
     # Stage 5: Combined visualizations
-    generate_combined_plots()
+    # generate_combined_plots()
+
+    # Stage 6: Directional analysis
+    # generate_directional_analysis()
+
+    # Stage 7: Geospatial analysis
+    generate_geospatial_analysis()
 
 
 if __name__ == "__main__":
