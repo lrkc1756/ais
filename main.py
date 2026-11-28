@@ -11,6 +11,8 @@ from src.geospatial import generate_geospatial_analysis
 from src.interpolation import interpolate_missing_messages
 from src.spatial_refinement import generate_spatial_refinement
 from src.weather import generate_weather_analysis
+from src.regression import generate_regression_analysis
+from src.validation import generate_validation_analysis
 
 def main():
 
@@ -46,7 +48,13 @@ def main():
     #generate_spatial_refinement()
 
     # Stage 10: Weather analysis
-    generate_weather_analysis()
+    # generate_weather_analysis()
+
+    # Stage 11: Regression analysis
+    # generate_regression_analysis()
+
+    # Stage 12: Sensitivity analysis
+    generate_validation_analysis()
 
 
 if __name__ == "__main__":
