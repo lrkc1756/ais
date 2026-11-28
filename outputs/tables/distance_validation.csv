@@ -1,0 +1,2 @@
+observations,mean_absolute_error_nm,median_absolute_error_nm,p95_absolute_error_nm,correlation,discrepancies_over_5_nm
+14437366,6.603222518043818e-07,1.2309045027691923e-07,3.845611548314309e-06,1.000000000000015,0

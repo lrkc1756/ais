@@ -1,0 +1,2 @@
+analyzed_intervals,unique_vessels,received_messages,expected_messages,estimated_missing_messages,reception_percent,loss_percent,mean_interval_sec,mean_excess_interval_sec
+13693821,7312,13693821.0,19254134.0,5560313.0,71.12,28.88,27.79,7.16

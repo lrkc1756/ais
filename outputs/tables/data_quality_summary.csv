@@ -1,0 +1,14 @@
+metric,count,percent_of_records
+total_records,14437366,100.0
+unique_vessels,9258,
+first_observations,9258,0.06412527049601707
+zero_intervals,640195,4.434292238625799
+negative_intervals,0,0.0
+long_intervals,85131,0.5896574208896553
+unusually_high_speed,391,0.0027082502445390662
+invalid_or_unavailable_speed,163,0.0011290148078257488
+distance_over_200_nm,9628,0.06668806484506938
+distance_over_500_nm,1795,0.012433015828510547
+invalid_distance,0,0.0
+zero_coordinates,706,0.00489008867684036
+invalid_bearing,0,0.0
