@@ -10,7 +10,7 @@ from src.directional import generate_directional_analysis
 from src.geospatial import generate_geospatial_analysis
 from src.interpolation import interpolate_missing_messages
 from src.spatial_refinement import generate_spatial_refinement
-
+from src.weather import generate_weather_analysis
 
 def main():
 
@@ -43,7 +43,10 @@ def main():
     # interpolate_missing_messages()
 
     # Stage 9: Spatial refinement
-    generate_spatial_refinement()
+    #generate_spatial_refinement()
+
+    # Stage 10: Weather analysis
+    generate_weather_analysis()
 
 
 if __name__ == "__main__":
