@@ -1,0 +1,13 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Research data
+data/
+*.xlsx
+*.zip
+*.parquet
+
+# Generated results
+outputs/
