@@ -6,6 +6,7 @@ from src.preprocess import preprocess_all
 from src.features import extract_features
 from src.reception_ratio import calculate_reception_ratio
 from src.statistics import generate_statistics
+from src.combined_plots import generate_combined_plots
 
 
 def main():
@@ -21,10 +22,13 @@ def main():
     # extract_features()
 
     # Stage 3: Reception analysis
-    calculate_reception_ratio()
+    # calculate_reception_ratio()
 
     # Stage 4: Statistical analysis
-    generate_statistics()
+    # generate_statistics()
+
+    # Stage 5: Combined visualizations
+    generate_combined_plots()
 
 
 if __name__ == "__main__":
